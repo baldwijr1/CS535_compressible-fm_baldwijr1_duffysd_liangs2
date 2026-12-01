@@ -47,7 +47,6 @@ def add_and_scale_fields(f1: ti.template(), f2: ti.template(), dest: ti.template
 # Original file has multiple instances of add_fields function being called for x, y, then z variables. This
 # reduces the total # of ti kernel calls by taking three xyz variables and adding them together in the
 # same function.
-# !! May want to update this to pass in a vector containing each xyz instead
 def add_fields_xyz(f1x: ti.template(), f2x: ti.template(), destx: ti.template(), 
                    f1y: ti.template(), f2y: ti.template(), desty: ti.template(), 
                    f1z: ti.template(), f2z: ti.template(), destz: ti.template(), 

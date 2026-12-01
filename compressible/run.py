@@ -16,11 +16,12 @@ dx = 1./res_y
 
 ############### Performance Globals ###############
 # Set equal to number of threads in cpu
-thread_count = 12
-# Set equal to number of cuda cores if using cuda
-cuda_core_count = 0
-# Set equal to device memory
-memory_GB = 16
+# * not needed if using cuda
+thread_count = 24
+# Max value supported is 1024. If less CUDA cores available, decrease this amount to a smaller power of two (512, 256, etc.)
+cuda_core_count = 1024
+# Set equal to GPU memory
+#memory_GB = 16
 
 # *** note for final benchmark test:
 # not sure if the ti.loop_config function needs to be called for *every* loop, or once per function,
@@ -30,7 +31,7 @@ memory_GB = 16
 ###################################################
 
 
-ti.init(arch=ti.cuda, device_memory_GB=memory_GB, debug = False)
+ti.init(arch=ti.cuda, device_memory_GB=11.0, debug = False)
 # torch.set_default_tensor_type('torch.cuda.FloatTensor')
 
 # solver
@@ -129,9 +130,13 @@ dts = np.zeros(reinit_every)
 
 # smoke
 init_smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
-smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
-tmp_smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
-err_smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
+#smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
+#tmp_smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
+#err_smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
+smoke = init_smoke
+tmp_smoke = init_smoke
+err_smoke = init_smoke
+#
 #
 
 # neural buffer
@@ -179,7 +184,6 @@ def calc_max_speed(u_x: ti.template(), u_y: ti.template(), u_z: ti.template()):
 @ti.kernel
 def reset_to_identity(psi:ti.template(),psi_x: ti.template(), psi_y: ti.template(), psi_z: ti.template(), 
                     T_x: ti.template(), T_y: ti.template(), T_z: ti.template()):
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for I in ti.grouped(psi):
         psi[I] = X[I]
     for I in ti.grouped(psi_x):
@@ -597,6 +601,7 @@ def add_gravity_force(
     dx:float, 
     dt:float
 ):
+    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i,j,k in u_x:
         grad_h_x=(sample(h,i,j,k)-sample(h,i-1,j,k))/dx
         u_x[i,j,k]+=-gravity* grad_h_x**gamma*dt
