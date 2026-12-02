@@ -23,6 +23,32 @@ spanning various scales of applications with a single unified framework.</figcap
 This paper presents a unified compressible flow map framework designed to accommodate diverse compressible flow systems, including high-Mach-number flows (e.g., shock waves and supersonic aircraft), weakly compressible systems (e.g., smoke plumes and ink diffusion), and incompressible systems evolving through compressible acoustic quantities (e.g., free-surface shallow water). At the core of our approach is a theoretical foundation for compressible flow maps based on Lagrangian path integrals, a novel advection scheme for the conservative transport of density and energy, and a unified numerical framework for solving compressible flows with varying pressure treatments. We validate our method across three representative compressible flow systems, characterized by varying fluid morphologies, governing equations, and compressibility levels, demonstrating its ability to preserve and evolve spatiotemporal features such as vortical structures and wave interactions governed by different flow physics. Our results highlight a wide range of novel phenomena, from ink torus breakup to delta wing tail vortices and vortex shedding on free surfaces, significantly expanding the range of fluid systems that flow-map methods can handle.
 
 ## Usage
+In this we mostly looked at just the compressible flow
+
+
+
+This was done in a conda environment
+```bash
+conda create -n compress python=3.10 -y
+conda activate compress
+python -m pip install --upgrade pip
+python -m pip install `
+  "einops>=0.4.1" `
+  "kornia>=0.6.5" `
+  "pytorch-lightning>=1.7.7" `
+  "matplotlib>=3.5.2" `
+  "opencv-python>=4.6.0.66" `
+  imageio `
+  imageio-ffmpeg `
+  scipy `
+  tensorboard `
+  vtk `
+  "taichi==1.6.0"
+
+python -m pip install libigl
+python -m pip install open3d
+```
+
 For compressible flow
 ```bash
 cd compressible
