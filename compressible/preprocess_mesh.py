@@ -8,7 +8,7 @@ import open3d as o3d
 
 from my_mesh_interpolation import *
 from my_lbvh import *
-ti.init(arch=ti.cuda, device_memory_GB = 11.0, debug=False)
+ti.init(arch=ti.cpu, device_memory_GB = 11.0, debug=False, default_fp=ti.float32)
 res_x = 400
 res_y = 200
 res_z = 200
@@ -41,6 +41,8 @@ v[:, 1] += 0.5
 v[:, 0] += 0.65
 mesh_to_save.vertices = o3d.utility.Vector3dVector(v)
 o3d.io.write_triangle_mesh("./render_mesh_lander.obj", mesh_to_save)
+carface = carface.astype("float32")
+carv = carv.astype("float32")
 ti_faces_0.from_numpy(carface)
 ti_vertices.from_numpy(carv)
 
