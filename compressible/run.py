@@ -9,23 +9,24 @@ from io_utils import *
 import numpy as np
 import sys
 
-import numpy as np
+import copy_util
 
 
 dx = 1./res_y
 
-ti.init(arch=ti.cuda, device_memory_GB=11, debug = False)
+ti.init(arch=ti.vulkan, device_memory_GB=11, debug = False, default_fp=ti.float32)
 # torch.set_default_tensor_type('torch.cuda.FloatTensor')
 
 # solver
 boundary_types = ti.Matrix([[2, 2], [2, 2], [2, 2]], ti.i32) # boundaries: 1 means Dirichlet, 2 means Neumann
 # solver = MGPCG_3(boundary_types = boundary_types, N = [res_x, res_y, res_z], base_level=3)
 #
+boundary_mask_np = np.load('./boundary_mask_plane.npy')
 boundary_mask = ti.field(int, shape=(res_x, res_y, res_z))
 # boundary_mask.fill(0)
 
 # ibm_boundary_mask = ti.field(float, shape=(res_x, res_y, res_z))
-boundary_mask.from_numpy(np.load('./boundary_mask_plane.npy'))
+copy_util.transfer_numpy_to_taichi(boundary_mask_np, boundary_mask, chunk_size=20)
 
 # undeformed coordinates (cell center and faces)
 X = ti.Vector.field(3, float, shape=(res_x, res_y, res_z))
