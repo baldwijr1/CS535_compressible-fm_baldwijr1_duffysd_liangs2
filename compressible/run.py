@@ -33,11 +33,11 @@ X = ti.Vector.field(3, float, shape=(res_x, res_y, res_z))
 X_x = ti.Vector.field(3, float, shape=(res_x+1, res_y, res_z))
 X_y = ti.Vector.field(3, float, shape=(res_x, res_y+1, res_z))
 X_z = ti.Vector.field(3, float, shape=(res_x, res_y, res_z+1))
-center_coords_func(X, dx)
-x_coords_func(X_x, dx)
-y_coords_func(X_y, dx)
-z_coords_func(X_z, dx)
-#
+initialize_center_coords(X, dx)
+initialize_x_coords(X_x, dx)
+initialize_y_coords(X_y, dx)
+initialize_z_coords(X_z, dx)
+#  I got to this point and my GPU drivers started to crahs when running
 
 # back flow map
 T_x = ti.Vector.field(3, float, shape=(res_x+1, res_y, res_z)) # d_psi / d_x

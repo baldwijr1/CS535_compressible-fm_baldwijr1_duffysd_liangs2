@@ -26,24 +26,100 @@ def lerp(vl, vr, frac):
     return vl + frac * (vr - vl)
 
 @ti.kernel
-def center_coords_func(pf: ti.template(), dx: float):
-    for I in ti.grouped(pf):
-        pf[I] = (I+0.5) * dx
+def center_coords_chunk(
+    pf: ti.template(),
+    dx: ti.f32,
+    start: ti.i32,
+    end: ti.i32
+):
+    for i, j, k in ti.ndrange(
+        (start, end),
+        pf.shape[1],
+        pf.shape[2]
+    ):
+        pf[i, j, k] = ti.Vector([
+            (i + 0.5) * dx,
+            (j + 0.5) * dx,
+            (k + 0.5) * dx
+        ])
+
+
+def initialize_center_coords(pf, dx, chunk_size=20):
+    for start in range(0, pf.shape[0], chunk_size):
+        end = min(start + chunk_size, pf.shape[0])
+        center_coords_chunk(pf, dx, start, end)
 
 @ti.kernel
-def x_coords_func(pf: ti.template(), dx: float):
-    for i, j, k in pf:
-        pf[i, j, k] = ti.Vector([i, j + 0.5, k + 0.5]) * dx
+def x_coords_chunk(
+    pf: ti.template(),
+    dx: ti.f32,
+    start: ti.i32,
+    end: ti.i32
+):
+    for i, j, k in ti.ndrange(
+        (start, end),
+        pf.shape[1],
+        pf.shape[2]
+    ):
+        pf[i, j, k] = ti.Vector([
+            ti.cast(i, ti.f32),
+            ti.cast(j, ti.f32) + 0.5,
+            ti.cast(k, ti.f32) + 0.5
+        ]) * dx
+
+
+def initialize_x_coords(pf, dx, chunk_size=20):
+    for start in range(0, pf.shape[0], chunk_size):
+        end = min(start + chunk_size, pf.shape[0])
+        x_coords_chunk(pf, dx, start, end)
 
 @ti.kernel
-def y_coords_func(pf: ti.template(), dx: float):
-    for i, j, k in pf:
-        pf[i, j, k] = ti.Vector([i + 0.5, j, k + 0.5]) * dx
+def y_coords_chunk(
+    pf: ti.template(),
+    dx: ti.f32,
+    start: ti.i32,
+    end: ti.i32
+):
+    for i, j, k in ti.ndrange(
+        (start, end),
+        pf.shape[1],
+        pf.shape[2]
+    ):
+        pf[i, j, k] = ti.Vector([
+            ti.cast(i, ti.f32) + 0.5,
+            ti.cast(j, ti.f32) ,
+            ti.cast(k, ti.f32) + 0.5
+        ]) * dx
+
+
+def initialize_y_coords(pf, dx, chunk_size=20):
+    for start in range(0, pf.shape[0], chunk_size):
+        end = min(start + chunk_size, pf.shape[0])
+        y_coords_chunk(pf, dx, start, end)
 
 @ti.kernel
-def z_coords_func(pf: ti.template(), dx: float):
-    for i, j, k in pf:
-        pf[i, j, k] = ti.Vector([i + 0.5, j + 0.5, k]) * dx
+def z_coords_chunk(
+    pf: ti.template(),
+    dx: ti.f32,
+    start: ti.i32,
+    end: ti.i32
+):
+    for i, j, k in ti.ndrange(
+        (start, end),
+        pf.shape[1],
+        pf.shape[2]
+    ):
+        pf[i, j, k] = ti.Vector([
+            ti.cast(i, ti.f32) + 0.5,
+            ti.cast(j, ti.f32) + 0.5,
+            ti.cast(k, ti.f32)
+        ]) * dx
+
+
+def initialize_z_coords(pf, dx, chunk_size=20):
+    for start in range(0, pf.shape[0], chunk_size):
+        end = min(start + chunk_size, pf.shape[0])
+        z_coords_chunk(pf, dx, start, end)
 
 @ti.func
 def sample(qf: ti.template(), u: float, v: float, w: float):
