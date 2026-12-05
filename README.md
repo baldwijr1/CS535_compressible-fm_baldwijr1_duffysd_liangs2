@@ -4,6 +4,16 @@
 
 *Joint First Author
 
+This is a fork created for a CS 535 class project at SUNY Polytechnic  
+Project group: Simon Liang, Stephen Duffy, Josh Baldwin
+
+## Modifications
+Focusing on the comparable flow component.  
+
+Attempted to improve render performance through optimization of compute kernels. This took the form of combing related kernels to reduce the number of kernel dispatches necessary.  
+
+Additional experiment: attempted to get this project running under different compute backends (ie: not CUDA). The primary obstacle was gpu transfer limits. To overcome this limitation, the work was sliced into separate dispatches. unfortunately, we eventually encountered a driver crash that completely halted development of this experiment.
+
 [![webpage](https://img.shields.io/badge/Project-Homepage-green)](https://cdwj.github.io/projects/compressible-flowmap-project-page/index.html)
 [![paper](https://img.shields.io/badge/Paper-Preprint-red)](https://cdwj.github.io/projects/compressible-flowmap-project-page/static/pdfs/SIG_2025__Compressible_Flow_Map_Upload.pdf)
 [![code](https://img.shields.io/badge/Source_Code-Github-blue)](https://github.com/CDWJ/compressible-fm)
