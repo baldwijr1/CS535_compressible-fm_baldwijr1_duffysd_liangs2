@@ -4,7 +4,7 @@
 
 *Joint First Author
 
-This is a fork created for a CS 535 class project at SUNY Polytechnic  
+**About this fork:** This is a fork created for a CS 535 class project at SUNY Polytechnic  
 Project group: Simon Liang, Stephen Duffy, Josh Baldwin
 
 ## Modifications
@@ -32,16 +32,30 @@ spanning various scales of applications with a single unified framework.</figcap
 
 This paper presents a unified compressible flow map framework designed to accommodate diverse compressible flow systems, including high-Mach-number flows (e.g., shock waves and supersonic aircraft), weakly compressible systems (e.g., smoke plumes and ink diffusion), and incompressible systems evolving through compressible acoustic quantities (e.g., free-surface shallow water). At the core of our approach is a theoretical foundation for compressible flow maps based on Lagrangian path integrals, a novel advection scheme for the conservative transport of density and energy, and a unified numerical framework for solving compressible flows with varying pressure treatments. We validate our method across three representative compressible flow systems, characterized by varying fluid morphologies, governing equations, and compressibility levels, demonstrating its ability to preserve and evolve spatiotemporal features such as vortical structures and wave interactions governed by different flow physics. Our results highlight a wide range of novel phenomena, from ink torus breakup to delta wing tail vortices and vortex shedding on free surfaces, significantly expanding the range of fluid systems that flow-map methods can handle.
 
-## Usage
-In this we mostly looked at just the compressible flow
+## Modifications in This Fork
+
+For our new experiments, we focused on the **compressible flow** component, as it was arguably the most important contribution of the original research.
+
+### Which script do I run?
+
+| Experiment | Script | Description |
+|---|---|---|
+| Original experiments | `orig_run.py` | The unmodified simulation from the original authors, kept as a baseline. |
+| New experiments | `new_run.py` | Our modified version (for our experiments). |
 
 
+### Setup
 
-This was done in a conda environment
+This project can be implemented in a conda or regular python environment (conda used for steps below).
+To create environment and install needed packages, run the following:
+
 ```bash
 conda create -n compress python=3.10 -y
 conda activate compress
 python -m pip install --upgrade pip
+```
+Use pip to install the following:
+```
 python -m pip install `
   "einops>=0.4.1" `
   "kornia>=0.6.5" `
@@ -59,18 +73,31 @@ python -m pip install libigl
 python -m pip install open3d
 ```
 
-For compressible flow
+Compressible flow:
 ```bash
 cd compressible
 python preprocess_mesh.py
-python run.py
+# For original results:
+python orig_run.py
+# For new results:
+python new_run.py
 ```
-For shallow water
+
+`preprocess_mesh.py` likely will only need to be run once before the first simulation. However, if you get an error such as the one shown below, run it again:
+```
+FileNotFoundError: [Errno 2] No such file or directory: './boundary_mask_plane.npy'
+```
+
+### Other Scenes (original code, not modified in this fork or used in final implementation)
+* Note that during testing, it appears other files need to be modified for these two to work.
+  
+Shallow water:
 ```bash
 cd swe
 python run.py
 ```
-For weakly compressible flow
+
+Weakly compressible flow:
 ```bash
 cd weakly_compressible
 python run.py
