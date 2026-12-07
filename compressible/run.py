@@ -1,6 +1,6 @@
 # 
 from hyperparameters import *
-from taichi_utils import *
+from compressible.pb_taichi_utils import *
 # from mgpcg import *
 from init_conditions import *
 from io_utils import *
@@ -9,7 +9,7 @@ from io_utils import *
 import numpy as np
 import sys
 
-import numpy as np
+import copy_util
 
 
 dx = 1./res_y
@@ -20,14 +20,6 @@ dx = 1./res_y
 thread_count = 24
 # Max value supported is 1024. If less CUDA cores available, decrease this amount to a smaller power of two (512, 256, etc.)
 cuda_core_count = 1024
-# Set equal to GPU memory
-#memory_GB = 16
-
-# *** note for final benchmark test:
-# not sure if the ti.loop_config function needs to be called for *every* loop, or once per function,
-# or just once up here. i will figure out how many calls are actually needed and
-# will add/remove lines if needed
-
 ###################################################
 
 
@@ -38,22 +30,23 @@ ti.init(arch=ti.cuda, device_memory_GB=11.0, debug = False)
 boundary_types = ti.Matrix([[2, 2], [2, 2], [2, 2]], ti.i32) # boundaries: 1 means Dirichlet, 2 means Neumann
 # solver = MGPCG_3(boundary_types = boundary_types, N = [res_x, res_y, res_z], base_level=3)
 #
+boundary_mask_np = np.load('./boundary_mask_plane.npy')
 boundary_mask = ti.field(int, shape=(res_x, res_y, res_z))
 # boundary_mask.fill(0)
 
 # ibm_boundary_mask = ti.field(float, shape=(res_x, res_y, res_z))
-boundary_mask.from_numpy(np.load('./boundary_mask_plane.npy'))
+copy_util.transfer_numpy_to_taichi(boundary_mask_np, boundary_mask, chunk_size=20)
 
 # undeformed coordinates (cell center and faces)
 X = ti.Vector.field(3, float, shape=(res_x, res_y, res_z))
 X_x = ti.Vector.field(3, float, shape=(res_x+1, res_y, res_z))
 X_y = ti.Vector.field(3, float, shape=(res_x, res_y+1, res_z))
 X_z = ti.Vector.field(3, float, shape=(res_x, res_y, res_z+1))
-center_coords_func(X, dx)
-x_coords_func(X_x, dx)
-y_coords_func(X_y, dx)
-z_coords_func(X_z, dx)
-#
+initialize_center_coords(X, dx)
+initialize_x_coords(X_x, dx)
+initialize_y_coords(X_y, dx)
+initialize_z_coords(X_z, dx)
+#  I got to this point and my GPU drivers started to crahs when running
 
 # back flow map
 T_x = ti.Vector.field(3, float, shape=(res_x+1, res_y, res_z)) # d_psi / d_x
