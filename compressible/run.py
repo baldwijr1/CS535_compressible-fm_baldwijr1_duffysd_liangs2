@@ -14,24 +14,7 @@ import numpy as np
 
 dx = 1./res_y
 
-############### Performance Globals ###############
-# Set equal to number of threads in cpu
-# * not needed if using cuda
-thread_count = 24
-# Max value supported is 1024. If less CUDA cores available, decrease this amount to a smaller power of two (512, 256, etc.)
-cuda_core_count = 1024
-# Set equal to GPU memory
-#memory_GB = 16
-
-# *** note for final benchmark test:
-# not sure if the ti.loop_config function needs to be called for *every* loop, or once per function,
-# or just once up here. i will figure out how many calls are actually needed and
-# will add/remove lines if needed
-
-###################################################
-
-
-ti.init(arch=ti.cuda, device_memory_GB=11.0, debug = False)
+ti.init(arch=ti.cuda, device_memory_GB=11, debug = False)
 # torch.set_default_tensor_type('torch.cuda.FloatTensor')
 
 # solver
@@ -130,13 +113,9 @@ dts = np.zeros(reinit_every)
 
 # smoke
 init_smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
-#smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
-#tmp_smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
-#err_smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
-smoke = init_smoke
-tmp_smoke = init_smoke
-err_smoke = init_smoke
-#
+smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
+tmp_smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
+err_smoke = ti.Vector.field(4, float, shape=(res_x, res_y, res_z))
 #
 
 # neural buffer
@@ -172,7 +151,6 @@ boundary_y[None] = mach_number
 @ti.kernel
 def calc_max_speed(u_x: ti.template(), u_y: ti.template(), u_z: ti.template()):
     max_speed[None] = 1.e-3 # avoid dividing by zero
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i, j, k in ti.ndrange(res_x, res_y, res_z):
         u = 0.5 * (u_x[i, j, k] + u_x[i+1, j, k])
         v = 0.5 * (u_y[i, j, k] + u_y[i, j+1, k])
@@ -365,7 +343,6 @@ def advect_h(h0: ti.template(), h1: ti.template(),
             T_x: ti.template(), T_y: ti.template(), T_z: ti.template(),
             psi: ti.template(), dx: float):
     # x velocity
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i,j,k in h0:
         pos = ti.Vector([i+0.5,j+0.5,k+0.5])*dx
         T_x0, T_y0,T_z0 = interp_u_MAC_vector(T_x, T_y,T_z, pos, dx)
@@ -379,8 +356,6 @@ def advect_h_shock(h0: ti.template(), h1: ti.template(), e0: ti.template(), e1: 
             T_x: ti.template(), T_y: ti.template(), T_z: ti.template(),
             psi: ti.template(), dx: float):
     # x velocity
-    #print(" run advect shock!")
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i,j,k in h0:
         pos = ti.Vector([i+0.5,j+0.5,k+0.5])*dx
         T_x0, T_y0,T_z0 = interp_u_MAC_vector(T_x, T_y,T_z, pos, dx)
@@ -395,7 +370,6 @@ def advect_h_shock(h0: ti.template(), h1: ti.template(), e0: ti.template(), e1: 
 @ti.kernel
 def advect_smoke(smoke0: ti.template(), smoke1: ti.template(), 
             psi_x: ti.template(), psi_y: ti.template(), psi_z: ti.template(), dx: float):
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i, j, k in ti.ndrange(res_x, res_y, res_z):
         psi_c = 1./6 * (psi_x[i, j, k] + psi_x[i+1, j, k] + \
                         psi_y[i, j, k] + psi_y[i, j+1, k] + \
@@ -403,14 +377,12 @@ def advect_smoke(smoke0: ti.template(), smoke1: ti.template(),
         smoke1[i,j,k] = interp_1(smoke0, psi_c, dx)
 
 def diffuse_sizing():
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for _ in range(1024):
         diffuse_grid(sizing, tmp_sizing)
 
 @ti.kernel
 def clamp_smoke(smoke0: ti.template(), smoke1: ti.template(), 
             psi_x: ti.template(), psi_y: ti.template(), psi_z: ti.template(), dx: float):
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i, j, k in ti.ndrange(res_x, res_y, res_z):
         psi_c = 1./6 * (psi_x[i, j, k] + psi_x[i+1, j, k] + \
                         psi_y[i, j, k] + psi_y[i, j+1, k] + \
@@ -421,7 +393,6 @@ def clamp_smoke(smoke0: ti.template(), smoke1: ti.template(),
 # limit u with u1, write to u2
 @ti.kernel
 def clamp_u(u: ti.template(), u1: ti.template(), u2: ti.template()):
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i,j,k in u:
         u1_l = sample(u1, i-1, j, k)
         u1_r = sample(u1, i+1, j, k)
@@ -455,13 +426,11 @@ def clamp_u(u: ti.template(), u1: ti.template(), u2: ti.template()):
 @ti.kernel
 def enforce_boundary(u_x:ti.template(), u_y:ti.template(), u_z:ti.template(), h:ti.template(), boundary_mask:ti.template()):
     ii,jj,kk=u_x.shape
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i,j,k in u_x:
         if(i==0 or i==ii-1):
             u_x[i,j,k]=boundary_y[None]
 
     ii,jj,kk=u_y.shape
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i,j,k in u_y:
         if(j==0):
             u_y[i,j,k]=u_y[i,j+1,k]
@@ -469,14 +438,12 @@ def enforce_boundary(u_x:ti.template(), u_y:ti.template(), u_z:ti.template(), h:
             u_y[i,j,k]=u_y[i,j-1,k]
 
     ii,jj,kk=u_z.shape
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i,j,k in u_z:
         if(k==0):
             u_z[i,j,k]=u_z[i,j,k+1]
         if k==kk-1:
             u_z[i,j,k]=u_z[i,j,k-1]
-            
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
+
     for i,j,k in boundary_mask:
         if boundary_mask[i,j,k] != 0:
             u_x[i, j, k] = -0
@@ -488,7 +455,6 @@ def enforce_boundary(u_x:ti.template(), u_y:ti.template(), u_z:ti.template(), h:
 
 @ti.kernel
 def set_grid_boundary(boundary_mask:ti.template(),u_x:ti.template(),u_y:ti.template(), u_z:ti.template()):
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i,j,k in boundary_mask:
         if(boundary_mask[i,j,k] == 1):
             u_x[i,j,k]=-0
@@ -501,7 +467,6 @@ def set_grid_boundary(boundary_mask:ti.template(),u_x:ti.template(),u_y:ti.templ
 
 @ti.kernel
 def set_grid_boundary_h(boundary_mask:ti.template(),h:ti.template()):
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i,j,k in boundary_mask:
         if(boundary_mask[i,j,k] == 1):
             h[i,j,k]=1.0           
@@ -519,22 +484,19 @@ def enforce_velocity_new(
     dx:float,
     dt:float
 ):
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for I in ti.grouped(h):
         v,tem=interp_grad_2(acc_int,psi[I],dx)
         acc_int_new[I]=v -dt*gravity*h[I]**gamma + dt*u_square[I] 
-        
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
+    
     for i,j,k in u_x:
         grad = (sample(acc_int_new,i,j,k)-sample(acc_int_new,i-1,j,k))/dx
         u_x[i,j,k]+=grad
     
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
+
     for i,j,k in u_y:
         grad=(sample(acc_int_new,i,j,k)-sample(acc_int_new,i,j-1,k))/dx
         u_y[i,j,k]+=grad
-        
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
+
     for i,j,k in u_z:
         grad=(sample(acc_int_new,i,j,k)-sample(acc_int_new,i,j,k-1))/dx
         u_z[i,j,k]+=grad
@@ -601,7 +563,6 @@ def add_gravity_force(
     dx:float, 
     dt:float
 ):
-    ti.loop_config(parallelize=thread_count, block_dim=cuda_core_count)
     for i,j,k in u_x:
         grad_h_x=(sample(h,i,j,k)-sample(h,i-1,j,k))/dx
         u_x[i,j,k]+=-gravity* grad_h_x**gamma*dt
@@ -753,7 +714,7 @@ def accumulate_lamb_visc(
         tem, gradx = interp_grad_2(acc_int, phi_x[I], dx, BL_x=0.5, BL_y=0.5, BL_z=0.5)
         rho, tem3 = interp_grad_2(h, phi_x[I], dx, BL_x=0.5, BL_y=0.5, BL_z=0.5)
         tem, gradusquare = interp_grad_2(u_square, phi_x[I], dx, BL_x=0.5, BL_y=0.5, BL_z=0.5)
-  
+
         grad_lamb_x[I] += F_x[I].dot(gradx / rho + gradusquare * dt)
 
     for I in ti.grouped(phi_y):
@@ -993,10 +954,9 @@ def main(from_frame = 0, testing = False):
         # add_fields_scalar(psi_z, boundary_y[None], 0.5 * curr_dt)
         # add_fields_scalar(psi, boundary_y[None], 0.5 * curr_dt)
         
-        # copy_to(u_x, tmp_u_x)
-        # copy_to(u_y, tmp_u_y)
-        # copy_to(u_z, tmp_u_z)
-        copy_to_xyz(u_x, tmp_u_x, u_y, tmp_u_y, u_z, tmp_u_z)
+        copy_to(u_x, tmp_u_x)
+        copy_to(u_y, tmp_u_y)
+        copy_to(u_z, tmp_u_z)
         advect_u(tmp_u_x, tmp_u_y, tmp_u_z, u_x, u_y, u_z, \
                 T_x, T_y, T_z, psi_x, psi_y, psi_z, dx)
         
@@ -1050,7 +1010,6 @@ def main(from_frame = 0, testing = False):
         
         advect_smoke(smoke, err_smoke, phi_x, phi_y, phi_z, dx)
         
-        '''
         add_fields(err_u_x, init_u_x, err_u_x, -1.) # subtract init_u_x from back_u_x
         add_fields(err_u_y, init_u_y, err_u_y, -1.)
         add_fields(err_u_z, init_u_z, err_u_z, -1.)
@@ -1058,8 +1017,7 @@ def main(from_frame = 0, testing = False):
         add_fields(err_grad_lamb_x, grad_lamb_x, err_grad_lamb_x, -1.)
         add_fields(err_grad_lamb_y, grad_lamb_y, err_grad_lamb_y, -1.)
         add_fields(err_grad_lamb_z, grad_lamb_z, err_grad_lamb_z, -1.)
-        
-        
+
         add_fields(err_h, init_h, err_h, -1.)
         add_fields(err_e, init_e, err_e, -1.)
         add_fields(err_smoke, init_smoke, err_smoke, -1.)
@@ -1075,24 +1033,6 @@ def main(from_frame = 0, testing = False):
         scale_field(err_e, 0.5, err_e)
         scale_field(err_h, 0.5, err_h)
         scale_field(err_smoke, 0.5, err_smoke)
-        '''
-        
-        add_and_scale_fields(err_u_x, init_u_x, err_u_x, -1., err_u_x, 0.5, err_u_x)
-        add_and_scale_fields(err_u_y, init_u_y, err_u_y, -1., err_u_y, 0.5, err_u_y)
-        add_and_scale_fields(err_u_z, init_u_z, err_u_z, -1., err_u_z, 0.5, err_u_z)
-    
-        add_and_scale_fields(err_grad_lamb_x, grad_lamb_x, err_grad_lamb_x, -1., err_grad_lamb_x, 0.5, err_grad_lamb_x)
-        add_and_scale_fields(err_grad_lamb_y, grad_lamb_y, err_grad_lamb_y, -1., err_grad_lamb_y, 0.5, err_grad_lamb_y)
-        add_and_scale_fields(err_grad_lamb_z, grad_lamb_z, err_grad_lamb_z, -1., err_grad_lamb_z, 0.5, err_grad_lamb_z)
-        
-        add_and_scale_fields(err_h, init_h, err_h, -1., err_h, 0.5, err_h)
-        add_and_scale_fields(err_e, init_e, err_e, -1., err_e, 0.5, err_e)
-        add_and_scale_fields(err_smoke, init_smoke, err_smoke, -1., err_smoke, 0.5, err_smoke)
-            
-    
-
-        
-        ###############
 
         advect_u_shock(err_u_x, err_u_y, err_u_z, tmp_u_x, tmp_u_y, tmp_u_z,\
                 err_grad_lamb_x, err_grad_lamb_y, err_grad_lamb_z,\
@@ -1102,15 +1042,13 @@ def main(from_frame = 0, testing = False):
         advect_h_shock(err_h, tmp_h, err_e, tmp_e, T_x, T_y, T_z, psi, dx)
         advect_smoke(err_smoke, tmp_smoke, psi_x, psi_y, psi_z, dx) # advect error
 
-        #add_fields(u_x, tmp_u_x, err_u_x, -1.) # subtract err
-        #add_fields(u_y, tmp_u_y, err_u_y, -1.)
-        #add_fields(u_z, tmp_u_z, err_u_z, -1.)
-        add_fields_xyz(u_x, tmp_u_x, err_u_x, u_y, tmp_u_y, err_u_y, u_z, tmp_u_z, err_u_z, -1.)
+        add_fields(u_x, tmp_u_x, err_u_x, -1.) # subtract err
+        add_fields(u_y, tmp_u_y, err_u_y, -1.)
+        add_fields(u_z, tmp_u_z, err_u_z, -1.)
 
-        #add_fields(grad_lamb_x_curr, grad_lamb_x_tmp, err_grad_lamb_x, -1.) # subtract err
-        #add_fields(grad_lamb_y_curr, grad_lamb_y_tmp, err_grad_lamb_y, -1.)
-        #add_fields(grad_lamb_z_curr, grad_lamb_z_tmp, err_grad_lamb_z, -1.)
-        add_fields_xyz(grad_lamb_x_curr, grad_lamb_x_tmp, err_grad_lamb_x, grad_lamb_y_curr, grad_lamb_y_tmp, err_grad_lamb_y, grad_lamb_z_curr, grad_lamb_z_tmp, err_grad_lamb_z, -1.)
+        add_fields(grad_lamb_x_curr, grad_lamb_x_tmp, err_grad_lamb_x, -1.) # subtract err
+        add_fields(grad_lamb_y_curr, grad_lamb_y_tmp, err_grad_lamb_y, -1.)
+        add_fields(grad_lamb_z_curr, grad_lamb_z_tmp, err_grad_lamb_z, -1.)
 
         add_fields(h, tmp_h, err_h, -1.)
         add_fields(e, tmp_e, err_e, -1.)
@@ -1130,34 +1068,27 @@ def main(from_frame = 0, testing = False):
             clamp_u(err_grad_lamb_y, grad_lamb_y_curr, grad_lamb_y_tmp)
             clamp_u(err_grad_lamb_z, grad_lamb_z_curr, grad_lamb_z_tmp)
 
-            #copy_to(tmp_u_x, u_x)
-            #copy_to(tmp_u_y, u_y)
-            #copy_to(tmp_u_z, u_z)
-            copy_to_xyz(tmp_u_x, u_x, tmp_u_y, u_y, tmp_u_z, u_z)
+            copy_to(tmp_u_x, u_x)
+            copy_to(tmp_u_y, u_y)
+            copy_to(tmp_u_z, u_z)
 
-            #copy_to(grad_lamb_x_tmp, grad_lamb_x_curr)
-            #copy_to(grad_lamb_y_tmp, grad_lamb_y_curr)
-            #copy_to(grad_lamb_z_tmp, grad_lamb_z_curr)
-            copy_to_xyz(grad_lamb_x_tmp, grad_lamb_x_curr, grad_lamb_y_tmp, grad_lamb_y_curr, grad_lamb_z_tmp, grad_lamb_z_curr)
+            copy_to(grad_lamb_x_tmp, grad_lamb_x_curr)
+            copy_to(grad_lamb_y_tmp, grad_lamb_y_curr)
+            copy_to(grad_lamb_z_tmp, grad_lamb_z_curr)
         else:
-            #copy_to(err_u_x, u_x)
-            #copy_to(err_u_y, u_y)
-            #copy_to(err_u_y, u_y)  
-            copy_to_xyz(err_u_x, u_x, err_u_y, u_y, err_u_z, u_z)
-            
-            #copy_to(err_grad_lamb_x, grad_lamb_x_curr)
-            #copy_to(err_grad_lamb_y, grad_lamb_y_curr)
-            #copy_to(err_grad_lamb_z, grad_lamb_z_curr)
-            copy_to_xyz(err_grad_lamb_x, grad_lamb_x_curr, err_grad_lamb_y, grad_lamb_y_curr, err_grad_lamb_z, grad_lamb_z_curr)
-            
+            copy_to(err_u_x, u_x)
+            copy_to(err_u_y, u_y)
+            copy_to(err_u_z, u_z)  
+            copy_to(err_grad_lamb_x, grad_lamb_x_curr)
+            copy_to(err_grad_lamb_y, grad_lamb_y_curr)
+            copy_to(err_grad_lamb_z, grad_lamb_z_curr)
         copy_to(err_h, h)
         copy_to(err_e, e)
 
+        add_fields(u_x, grad_lamb_x_curr, u_x, 1.0)
+        add_fields(u_y, grad_lamb_y_curr, u_y, 1.0)
+        add_fields(u_z, grad_lamb_z_curr, u_z, 1.0)
 
-#        add_fields(u_x, grad_lamb_x_curr, u_x, 1.0)
-#        add_fields(u_y, grad_lamb_y_curr, u_y, 1.0)
-#        add_fields(u_z, grad_lamb_z_curr, u_z, 1.0)
-        add_fields_xyz(u_x, grad_lamb_x_curr, u_x, u_y, grad_lamb_y_curr, u_y, u_z, grad_lamb_z_curr, u_z, 1.0)
 
         enforce_velocity_shock(u_x, u_y, u_z, acc_int, u_square, h, e, dx, curr_dt, boundary_mask)
         enforce_boundary(u_x, u_y, u_z, h, boundary_mask)
