@@ -46,12 +46,16 @@ For our new experiments, we focused on the **compressible flow** component, as i
 
 ### Setup
 
-This project was developed in a conda environment.
+This project can be implemented in a conda or regular python environment (conda used for steps below).
+To create environment and install needed packages, run the following:
 
 ```bash
 conda create -n compress python=3.10 -y
 conda activate compress
 python -m pip install --upgrade pip
+```
+Use pip to install the following:
+```
 python -m pip install `
   "einops>=0.4.1" `
   "kornia>=0.6.5" `
@@ -73,13 +77,20 @@ Compressible flow:
 ```bash
 cd compressible
 python preprocess_mesh.py
-python run.py
+# For original results:
+python orig_run.py
+# For new results:
+python new_run.py
 ```
 
-`preprocess_mesh.py` only needs to be run once before the first simulation.
+`preprocess_mesh.py` likely will only need to be run once before the first simulation. However, if you get an error such as the one shown below, run it again:
+```
+FileNotFoundError: [Errno 2] No such file or directory: './boundary_mask_plane.npy'
+```
 
-### Other scenes (original code, not modified in this fork)
-
+### Other Scenes (original code, not modified in this fork or used in final implementation)
+* Note that during testing, it appears other files need to be modified for these two to work.
+  
 Shallow water:
 ```bash
 cd swe
