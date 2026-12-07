@@ -4,7 +4,7 @@
 
 *Joint First Author
 
-This is a fork created for a CS 535 class project at SUNY Polytechnic  
+**About this fork:** This is a fork created for a CS 535 class project at SUNY Polytechnic  
 Project group: Simon Liang, Stephen Duffy, Josh Baldwin
 
 ## Modifications
@@ -32,10 +32,22 @@ spanning various scales of applications with a single unified framework.</figcap
 
 This paper presents a unified compressible flow map framework designed to accommodate diverse compressible flow systems, including high-Mach-number flows (e.g., shock waves and supersonic aircraft), weakly compressible systems (e.g., smoke plumes and ink diffusion), and incompressible systems evolving through compressible acoustic quantities (e.g., free-surface shallow water). At the core of our approach is a theoretical foundation for compressible flow maps based on Lagrangian path integrals, a novel advection scheme for the conservative transport of density and energy, and a unified numerical framework for solving compressible flows with varying pressure treatments. We validate our method across three representative compressible flow systems, characterized by varying fluid morphologies, governing equations, and compressibility levels, demonstrating its ability to preserve and evolve spatiotemporal features such as vortical structures and wave interactions governed by different flow physics. Our results highlight a wide range of novel phenomena, from ink torus breakup to delta wing tail vortices and vortex shedding on free surfaces, significantly expanding the range of fluid systems that flow-map methods can handle.
 
-## Usage
-For the new experiments, we focused on compressible flow as it was arguably the most important contribution of the original research.
+## Modifications in This Fork
 
-This was done in a conda environment
+For our new experiments, we focused on the **compressible flow** component, as it was arguably the most important contribution of the original research.
+
+### Which script do I run?
+
+| Experiment | Script | Description |
+|---|---|---|
+| Original experiments | `orig_run.py` | The unmodified simulation from the original authors, kept as a baseline. |
+| New experiments | `new_run.py` | Our modified version (for our experiments). |
+
+
+### Setup
+
+This project was developed in a conda environment.
+
 ```bash
 conda create -n compress python=3.10 -y
 conda activate compress
@@ -57,18 +69,24 @@ python -m pip install libigl
 python -m pip install open3d
 ```
 
-For compressible flow
+Compressible flow:
 ```bash
 cd compressible
 python preprocess_mesh.py
 python run.py
 ```
-For shallow water
+
+`preprocess_mesh.py` only needs to be run once before the first simulation.
+
+### Other scenes (original code, not modified in this fork)
+
+Shallow water:
 ```bash
 cd swe
 python run.py
 ```
-For weakly compressible flow
+
+Weakly compressible flow:
 ```bash
 cd weakly_compressible
 python run.py
