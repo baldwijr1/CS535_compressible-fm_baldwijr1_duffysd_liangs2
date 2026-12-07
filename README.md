@@ -89,7 +89,8 @@ FileNotFoundError: [Errno 2] No such file or directory: './boundary_mask_plane.n
 ```
 
 ### Other Scenes (original code, not modified in this fork or used in final implementation)
-* Note that during testing, it appears other files need to be modified for these two to work.
+* Note that these have additional dependencies and may require additonal file changes to run. Since we did not use them
+* in experiments 1 or 2, we did not reconfigure the code to run them.
   
 Shallow water:
 ```bash

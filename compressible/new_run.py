@@ -20,14 +20,6 @@ dx = 1./res_y
 thread_count = 24
 # Max value supported is 1024. If less CUDA cores available, decrease this amount to a smaller power of two (512, 256, etc.)
 cuda_core_count = 1024
-# Set equal to GPU memory
-#memory_GB = 16
-
-# *** note for final benchmark test:
-# not sure if the ti.loop_config function needs to be called for *every* loop, or once per function,
-# or just once up here. i will figure out how many calls are actually needed and
-# will add/remove lines if needed
-
 ###################################################
 
 
